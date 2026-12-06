@@ -27,13 +27,13 @@ from .updater import DEFAULT_UPDATE_URL, should_update, update_signatures
 
 log = get_logger()
 
-# ------------------------------------------------------------------ thèmes
+# ------------------------------------------------------------------ thèmes (palette moderne 2026)
 THEMES = {
-    "dark": {"BG": "#0f141b", "PANEL": "#161d27", "PANEL2": "#1d2632", "ACCENT": "#3b82f6",
-             "ACCENT_HOVER": "#2563eb", "TEXT": "#e5e9f0", "TEXT_DIM": "#8b95a5", "CLEAN": "#22c55e"},
-    "light": {"BG": "#f4f6fa", "PANEL": "#ffffff", "PANEL2": "#e8ecf3", "ACCENT": "#2563eb",
-              "ACCENT_HOVER": "#1d4ed8", "TEXT": "#1a2230", "TEXT_DIM": "#5a6675", "CLEAN": "#16a34a"},
-    "contrast": {"BG": "#000000", "PANEL": "#000000", "PANEL2": "#141414", "ACCENT": "#ffff00",
+    "dark": {"BG": "#0b1020", "PANEL": "#121a2e", "PANEL2": "#1a2340", "ACCENT": "#6366f1",
+             "ACCENT_HOVER": "#4f46e5", "TEXT": "#e6eaf5", "TEXT_DIM": "#8b93ad", "CLEAN": "#22c55e"},
+    "light": {"BG": "#f5f7fc", "PANEL": "#ffffff", "PANEL2": "#e9edf7", "ACCENT": "#4f46e5",
+              "ACCENT_HOVER": "#4338ca", "TEXT": "#17203a", "TEXT_DIM": "#5d6a85", "CLEAN": "#16a34a"},
+    "contrast": {"BG": "#000000", "PANEL": "#000000", "PANEL2": "#161616", "ACCENT": "#ffff00",
                  "ACCENT_HOVER": "#ffd000", "TEXT": "#ffffff", "TEXT_DIM": "#cccccc", "CLEAN": "#00ff00"},
 }
 SEV_COLORS = {"critical": "#ef4444", "high": "#f97316", "medium": "#eab308", "low": "#64748b", "info": "#3b82f6"}
@@ -52,6 +52,62 @@ FONT = ("Segoe UI", 10)
 FONT_BOLD = ("Segoe UI", 10, "bold")
 FONT_TITLE = ("Segoe UI", 20, "bold")
 FONT_BIG = ("Segoe UI", 12, "bold")
+FONT_HERO = ("Segoe UI", 26, "bold")
+
+
+def draw_shield_image(size: int = 64, color: str = "#22c55e", check: bool = True) -> tk.PhotoImage:
+    """Dessine un bouclier + coche dans une PhotoImage (icône fenêtre / hero), pixel par pixel."""
+    img = tk.PhotoImage(width=size, height=size)
+    s = size
+    # polygone du bouclier (mêmes coordonnées que le canvas)
+    poly = [(0.5, 0.06), (0.88, 0.2), (0.88, 0.55), (0.5, 0.94), (0.12, 0.55), (0.12, 0.2)]
+
+    def in_poly(x: float, y: float) -> bool:
+        inside = False
+        j = len(poly) - 1
+        for i in range(len(poly)):
+            xi, yi = poly[i]
+            xj, yj = poly[j]
+            if ((yi > y) != (yj > y)) and (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi):
+                inside = not inside
+            j = i
+        return inside
+
+    # segment de la coche : (0.32,0.50)-(0.45,0.64)-(0.70,0.34), épaisseur w
+    w = max(2, s // 14) / s
+    segs = [((0.32, 0.50), (0.45, 0.64)), ((0.45, 0.64), (0.70, 0.34))]
+
+    def near_seg(x: float, y: float) -> bool:
+        for (x1, y1), (x2, y2) in segs:
+            dx, dy = x2 - x1, y2 - y1
+            l2 = dx * dx + dy * dy
+            t = max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / l2)) if l2 else 0.0
+            px, py = x1 + t * dx, y1 + t * dy
+            if (x - px) ** 2 + (y - py) ** 2 <= (w / 2) ** 2:
+                return True
+        return False
+
+    for yy in range(s):
+        row = []
+        for xx in range(s):
+            x, y = xx / s, yy / s
+            if in_poly(x, y):
+                row.append("{" + (color if not (check and near_seg(x, y)) else "#ffffff") + "}")
+            else:
+                row.append(" ")
+        img.put(" ".join(row), (0, yy))
+    return img
+
+
+def protection_state(app) -> tuple[str, str]:
+    """(état, couleur) : vert = protégé, rouge = menaces en quarantaine, orange = jamais scanné."""
+    if app.qm.list_quarantined():
+        return "MENACES EN QUARANTAINE", SEV_COLORS["critical"]
+    if not app._history:
+        return "NON PROTÉGÉ — AUCUN SCAN", SEV_COLORS["medium"]
+    if app._history[0]["threats"]:
+        return "MENACES DÉTECTÉES AU DERNIER SCAN", SEV_COLORS["high"]
+    return "PROTÉGÉ", CLEAN
 
 from .paths import app_root
 HISTORY_PATH = app_root() / "logs" / "history.json"
@@ -117,6 +173,12 @@ class SentinelApp(tk.Tk):
         self._build_style()
         self._build_layout()
         self._show_home()
+        # icône de la fenêtre : bouclier dessiné
+        try:
+            self._shield_icon = draw_shield_image(64, "#22c55e")
+            self.iconphoto(True, self._shield_icon)
+        except Exception:
+            pass
 
         self.after(80, self._poll_ui_queue)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
@@ -194,6 +256,8 @@ class SentinelApp(tk.Tk):
             self._set_scan_status(label, done, total, cur)
             if self.progress.winfo_exists():
                 self.progress.config(value=done)
+            if getattr(self, "pct_label", None) and self.pct_label.winfo_exists():
+                self.pct_label.config(text=f"{(100.0 * done / total) if total else 100:.0f} %")
             if self.cur_path_label is not None and self.cur_path_label.winfo_exists():
                 self.cur_path_label.config(text=f"📄 {cur}")
             self._highlight_tree(cur)
@@ -347,16 +411,27 @@ class SentinelApp(tk.Tk):
 
     # ----------------------------------------------------------- layout
     def _build_layout(self):
-        self.sidebar = ttk.Frame(self, style="Panel.TFrame", width=230)
+        self._page = "home"
+        self._page_btns: dict[str, ttk.Button] = {}
+        self.sidebar = ttk.Frame(self, style="Panel.TFrame", width=240)
         self.sidebar.pack(side="left", fill="y")
         self.sidebar.pack_propagate(False)
 
-        ttk.Label(self.sidebar, text="🛡  SentinelAV", style="Panel.TLabel",
-                  font=("Segoe UI", 16, "bold"), background=PANEL).pack(pady=(24, 4), padx=16, anchor="w")
-        ttk.Label(self.sidebar, text="Protection multi-couches", style="PanelDim.TLabel",
-                  background=PANEL).pack(pady=(0, 16), padx=16, anchor="w")
+        # logo + version
+        logo_row = ttk.Frame(self.sidebar, style="Panel.TFrame")
+        logo_row.pack(pady=(22, 2), padx=16, anchor="w", fill="x")
+        try:
+            self._logo_img = draw_shield_image(30, ACCENT, check=False)
+            ttk.Label(logo_row, image=self._logo_img, background=PANEL).pack(side="left")
+        except Exception:
+            pass
+        ttk.Label(logo_row, text="  SentinelAV", style="Panel.TLabel",
+                  font=("Segoe UI", 16, "bold"), background=PANEL).pack(side="left")
+        from . import __version__
+        ttk.Label(self.sidebar, text=f"Protection multi-couches · v{__version__}", style="PanelDim.TLabel",
+                  background=PANEL).pack(pady=(0, 14), padx=16, anchor="w")
 
-        ttk.Label(self.sidebar, text="ACTIONS" if get_lang() == "fr" else "ACTIONS", style="PanelDim.TLabel", background=PANEL).pack(anchor="w", padx=16)
+        ttk.Label(self.sidebar, text="ACTIONS", style="PanelDim.TLabel", background=PANEL).pack(anchor="w", padx=16)
         self.btn_quick = self._btn(self.sidebar, t("scan_quick"), self.start_quick, accent=True)
         self.btn_quick.pack(pady=4, padx=16, fill="x")
         self.btn_full = self._btn(self.sidebar, t("scan_full"), self.start_full)
@@ -370,11 +445,16 @@ class SentinelApp(tk.Tk):
         self.btn_stop.config(state="disabled")
 
         ttk.Label(self.sidebar, text="NAVIGATION", style="PanelDim.TLabel", background=PANEL).pack(anchor="w", padx=16, pady=(14, 0))
-        self._btn(self.sidebar, t("home"), self._show_home).pack(pady=4, padx=16, fill="x")
-        self._btn(self.sidebar, t("history"), self._show_history).pack(pady=4, padx=16, fill="x")
-        self._btn(self.sidebar, t("quarantine"), self.show_quarantine).pack(pady=4, padx=16, fill="x")
-        self._btn(self.sidebar, t("settings"), self._show_settings).pack(pady=4, padx=16, fill="x")
-        self._btn(self.sidebar, "🛡  Protection avancée", self._show_advanced).pack(pady=4, padx=16, fill="x")
+        for key, label, cmd in [
+            ("home", t("home"), self._show_home),
+            ("advanced", "🛡  Protection avancée", self._show_advanced),
+            ("history", t("history"), self._show_history),
+            ("quarantine", t("quarantine"), self.show_quarantine),
+            ("settings", t("settings"), self._show_settings),
+        ]:
+            b = self._btn(self.sidebar, label, cmd)
+            b.pack(pady=3, padx=16, fill="x")
+            self._page_btns[key] = b
 
         ttk.Label(self.sidebar, text="", style="Panel.TLabel", background=PANEL).pack(fill="both", expand=True)
         self.alert_label = ttk.Label(self.sidebar, text="🔔 0 alerte(s)", style="PanelDim.TLabel",
@@ -383,11 +463,31 @@ class SentinelApp(tk.Tk):
         self.status_dot = ttk.Label(self.sidebar, text="● Protection inactive", style="PanelDim.TLabel",
                                     background=PANEL, foreground=TEXT_DIM)
         self.status_dot.pack(pady=(0, 16), padx=16, anchor="w")
+        self._set_active_page("home")
 
+        # zone principale + barre de statut en bas
         self.main = ttk.Frame(self)
-        self.main.pack(side="right", fill="both", expand=True, padx=14, pady=14)
+        self.main.pack(side="right", fill="both", expand=True, padx=14, pady=(14, 0))
         self.content = ttk.Frame(self.main)
         self.content.pack(fill="both", expand=True)
+        self.statusbar = ttk.Frame(self, style="Panel.TFrame")
+        self.statusbar.pack(side="bottom", fill="x")
+        self.statusbar_dot = tk.Label(self.statusbar, text="●", bg=PANEL, fg=TEXT_DIM, font=("Segoe UI", 10))
+        self.statusbar_dot.pack(side="left", padx=(14, 6), pady=6)
+        self.statusbar_text = ttk.Label(self.statusbar, text="Prêt", style="PanelDim.TLabel", background=PANEL)
+        self.statusbar_text.pack(side="left", pady=6)
+
+    def _set_active_page(self, key: str):
+        self._page = key
+        for k, b in self._page_btns.items():
+            try:
+                b.state(["!pressed"])
+                if k == key:
+                    b.configure(style="Accent.TButton")
+                else:
+                    b.configure(style="Ghost.TButton")
+            except Exception:
+                pass
 
     def _clear_content(self):
         self._scan_view_active = False
@@ -402,10 +502,23 @@ class SentinelApp(tk.Tk):
             n = len(self._integrity_alert)
             ttk.Label(self.content, text=f"⚠  ALERTE INTÉGRITÉ : {n} fichier(s) de SentinelAV ont été modifiés — réinstallez depuis GitHub.",
                       foreground=SEV_COLORS["critical"], font=FONT_BOLD).pack(anchor="w", pady=(6, 0))
+        self._set_active_page("home")
+        # ---- HERO : grand bouclier + état de protection (style dashboard marché) ----
+        state, color = protection_state(self)
+        hero = ttk.Frame(self.content, style="Panel.TFrame")
+        hero.pack(fill="x", anchor="w", pady=(10, 18))
+        try:
+            self._hero_img = draw_shield_image(96, color)
+            ttk.Label(hero, image=self._hero_img, background=PANEL).pack(side="left", padx=(24, 18), pady=20)
+        except Exception:
+            ttk.Label(hero, text="🛡", font=("Segoe UI", 40), background=PANEL).pack(side="left", padx=(24, 18), pady=20)
+        hero_right = ttk.Frame(hero, style="Panel.TFrame")
+        hero_right.pack(side="left", fill="x", expand=True, pady=18)
+        ttk.Label(hero_right, text=state, font=FONT_HERO, foreground=color, background=PANEL).pack(anchor="w")
         last = self._history[0] if self._history else None
-        ttk.Label(self.content, text="Votre PC est-il en sécurité ?", style="Title.TLabel").pack(anchor="w", pady=(10, 6))
-        sub = "Dernier scan : " + (f"{last['date']} — {last['threats']} menace(s) sur {last['files']} fichiers" if last else "aucun scan effectué")
-        ttk.Label(self.content, text=sub, style="Dim.TLabel").pack(anchor="w", pady=(0, 20))
+        sub = "Dernier scan : " + (f"{last['date']} — {last['threats']} menace(s) sur {last['files']} fichiers" if last else "aucun scan effectué pour le moment")
+        ttk.Label(hero_right, text=sub, style="PanelDim.TLabel", background=PANEL).pack(anchor="w", pady=(4, 12))
+        ttk.Button(hero_right, text="⚡  SCANNER MAINTENANT", style="Accent.TButton", command=self.start_quick).pack(anchor="w")
 
         # bannière si un scan tourne en arrière-plan pendant qu'on est ailleurs
         if self._scan_thread and self._scan_thread.is_alive():
@@ -451,9 +564,13 @@ class SentinelApp(tk.Tk):
         ttk.Button(ctrl, text="⏹  Arrêter le scan", style="Ghost.TButton",
                    command=self.stop_scan, width=16).pack(side="left")
 
-        self.progress = ttk.Progressbar(self.content, mode="determinate", maximum=100, value=0,
-                                        style="Horizontal.TProgressbar")
-        self.progress.pack(fill="x", pady=(0, 4))
+        bar_row = ttk.Frame(self.content)
+        bar_row.pack(fill="x", pady=(0, 4))
+        self.progress = ttk.Progressbar(bar_row, mode="determinate", maximum=100, value=0,
+                                        style="Horizontal.TProgressbar", length=600)
+        self.progress.pack(side="left", fill="x", expand=True)
+        self.pct_label = ttk.Label(bar_row, text="0 %", font=FONT_HERO, width=5)
+        self.pct_label.pack(side="left", padx=(12, 0))
         self.scan_status = ttk.Label(self.content, text="Préparation de l'analyse…", style="Dim.TLabel")
         self.scan_status.pack(anchor="w", pady=(0, 2))
         self.cur_path_label = ttk.Label(self.content, text="", style="Dim.TLabel", wraplength=640)
@@ -623,6 +740,7 @@ class SentinelApp(tk.Tk):
 
     # --------------------------------------------------- historique
     def _show_history(self):
+        self._set_active_page('history')
         self._clear_content()
         ttk.Label(self.content, text="📜  Historique des scans", style="Title.TLabel").pack(anchor="w", pady=(10, 12))
         if not self._history:
@@ -673,6 +791,7 @@ class SentinelApp(tk.Tk):
         from .webprotect import WebProtector
         from .ransomguard import RansomGuard
         from .process_monitor import ProcessMonitor
+        self._set_active_page('advanced')
         self._clear_content()
         ttk.Label(self.content, text="🛡  Protection avancée", style="Title.TLabel").pack(anchor="w", pady=(10, 12))
 
@@ -738,6 +857,7 @@ class SentinelApp(tk.Tk):
 
     # --------------------------------------------------- paramètres
     def _show_settings(self):
+        self._set_active_page('settings')
         self._clear_content()
         ttk.Label(self.content, text="⚙  Paramètres", style="Title.TLabel").pack(anchor="w", pady=(10, 16))
 
@@ -871,6 +991,7 @@ class SentinelApp(tk.Tk):
 
     # --------------------------------------------------- quarantaine
     def show_quarantine(self):
+        self._set_active_page('quarantine')
         self._clear_content()
         ttk.Label(self.content, text="🗃  Quarantaine", style="Title.TLabel").pack(anchor="w", pady=(10, 12))
         items = self.qm.list_quarantined()
@@ -949,6 +1070,8 @@ class SentinelApp(tk.Tk):
             self._scan_view_active = False
             if self.progress.winfo_exists():
                 self.progress.config(value=self.progress.cget("maximum"))
+                if getattr(self, "pct_label", None) and self.pct_label.winfo_exists():
+                    self.pct_label.config(text="100 %")
             if self.scan_status.winfo_exists():
                 if result.cancelled:
                     self.scan_status.config(text=f"⏹  {label} interrompu — {result.files_scanned} / {result.total} fichiers "
