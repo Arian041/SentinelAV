@@ -308,6 +308,23 @@ def main():
     else:
         check("core Rust absent -> fallback Python OK (test ignoré)", True)
 
+    # 23) shadow copy : cliché + rollback ransomware
+    from sentinel.shadowcopy import ShadowStore
+    prot = tmp / "protected"; prot.mkdir()
+    f = prot / "doc.txt"; f.write_text("version ORIGINALE", encoding="utf-8")
+    store = ShadowStore(prot)
+    store.snapshot(f)                      # cliché avant modification
+    f.write_text("CHIFFRE PAR RANSOMWARE!!!", encoding="utf-8")  # le ransomware modifie
+    check("shadow: cliché créé", store.stats()["clichés"] >= 1)
+    check("shadow: rollback restaure l'original", store.restore("doc.txt") and f.read_text(encoding="utf-8") == "version ORIGINALE")
+
+    # 24) scorer ML à poids (sigmoid) : PE dangereux score plus haut que fichier sain
+    from sentinel.ml import Scorer, extract_features, Features
+    sc = Scorer({})
+    danger = extract_features(b"MZ" + bytes(5000), True, 40, 4, 7.6, 120)
+    sain = extract_features(b"texte propre " * 100, False, 0, 0, 4.0, 0)
+    check("ML: PE dangereux > fichier sain", sc.score(danger) > sc.score(sain))
+
     print(f"\nRésultat : {PASS} réussi(s), {FAIL} échoué(s)")
     return 1 if FAIL else 0
 

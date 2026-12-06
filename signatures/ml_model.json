@@ -1,0 +1,7 @@
+{
+  "type": "logistic-weights",
+  "version": "1.0.0",
+  "note": "Poids appliqués sur le vecteur de features (voir sentinel/ml.py). Sans ONNX, le Scorer utilise sigmoid(w.x + b).",
+  "weights": [0.8, 2.5, 1.2, 0.6, 2.0, 1.5, 0.4, 3.0],
+  "bias": -2.2
+}

@@ -1,0 +1,10 @@
+Package: sentinelav
+Version: 1.0.2
+Section: utils
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.10), python3-tk
+Maintainer: Arian041 <arian041@users.noreply.github.com>
+Description: Antivirus open-source multi-couches (Python, zéro dépendance)
+ Signatures hash, règles de chaînes, heuristique PE, Authenticode, quarantaine,
+ moniteur temps réel, recommandations en langage clair. GUI (tkinter) + CLI.

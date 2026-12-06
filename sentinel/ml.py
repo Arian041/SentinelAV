@@ -53,7 +53,8 @@ def extract_features(data: bytes, is_pe: bool, n_imports: int, n_sections: int,
 
 
 class Scorer:
-    """Scorer enfichable : ONNX si dispo + modèle configuré, sinon fallback heuristique."""
+    """Scorer enfichable : ONNX si dispo, sinon poids logistiques (signatures/ml_model.json),
+    sinon normalisation du score heuristique."""
 
     def __init__(self, config=None):
         config = config or {}
@@ -64,6 +65,18 @@ class Scorer:
                 self.session = onnxruntime.InferenceSession(self.model_path)
             except Exception:
                 self.session = None
+        self.weights = None
+        self.bias = 0.0
+        try:
+            import json as _json
+            from .paths import app_root
+            p = app_root() / "signatures" / "ml_model.json"
+            if p.exists():
+                m = _json.loads(p.read_text(encoding="utf-8"))
+                self.weights = m.get("weights")
+                self.bias = float(m.get("bias", 0.0))
+        except Exception:
+            pass
 
     def score(self, feats: Features) -> float:
         """Score de malveillance 0..1."""
@@ -75,5 +88,9 @@ class Scorer:
                 return float(out[0].flatten()[0])
             except Exception:
                 pass
+        if self.weights:
+            import math
+            z = self.bias + sum(w * x for w, x in zip(self.weights, feats.vector()))
+            return 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, z))))
         # fallback : normalisation du score heuristique
         return min(1.0, feats.score_heuristic / 150.0)

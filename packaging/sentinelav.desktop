@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=SentinelAV
+Comment=Antivirus open-source multi-couches
+Exec=sentinelav
+Icon=sentinelav
+Type=Application
+Categories=Security;Utility;
+Terminal=false

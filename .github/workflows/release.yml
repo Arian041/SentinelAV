@@ -1,0 +1,59 @@
+# Auto-release : sur chaque tag v*.*.*, build les binaires et publie la Release GitHub.
+name: Release
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions:
+  contents: write
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install pyinstaller
+      - name: Build cœur Rust
+        run: |
+          curl -sSf https://win.rustup.rs/x86_64 -o rustup-init.exe
+          ./rustup-init.exe -y --profile minimal --default-toolchain stable
+          $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+          cd core; cargo build --release; cd ..
+      - name: Build exe PyInstaller (core Rust embarqué)
+        run: |
+          pyinstaller --onefile --windowed --name SentinelAV --distpath dist --workpath build --specpath build --add-data "signatures;signatures" --add-binary "core/target/release/sentinel_core.dll;." sentinelav.pyw
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SentinelAV-windows-exe
+          path: dist/SentinelAV.exe
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Archive source Linux
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          tar czf SentinelAV-linux-x64.tar.gz --exclude=__pycache__ --exclude=.git --exclude=logs --exclude=quarantine --exclude=demo --exclude=build --exclude=dist --exclude=core/target .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SentinelAV-linux-tarball
+          path: SentinelAV-linux-x64.tar.gz
+  release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: SentinelAV-*
+          merge-multiple: false
+      - name: Publie la Release GitHub avec assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/SentinelAV-windows-exe/SentinelAV.exe
+            artifacts/SentinelAV-linux-tarball/SentinelAV-linux-x64.tar.gz
+          body: "Release automatique du tag ${{ github.ref_name }} — build CI (Windows exe avec cœur Rust + archive Linux)."

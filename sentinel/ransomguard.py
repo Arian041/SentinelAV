@@ -16,19 +16,22 @@ from pathlib import Path
 from .heuristics import shannon_entropy
 from .logger import get_logger
 from .scanner import ScanEngine, Threat
+from .shadowcopy import ShadowStore
 
 log = get_logger()
 
 
 class RansomGuard:
     def __init__(self, engine: ScanEngine | None = None, interval: float = 2.0,
-                 window: int = 10, threshold: int = 15, on_alert=None):
-        """window = période d'observation (s), threshold = nb de fichiers modifiés/anormaux qui déclenche."""
+                 window: int = 10, threshold: int = 15, on_alert=None, shadow: bool = True):
+        """window = période d'observation (s), threshold = nb de fichiers modifiés/anormaux qui déclenche.
+        shadow=True : cliché de chaque fichier avant modification (permet le rollback)."""
         self.engine = engine or ScanEngine()
         self.interval = interval
         self.window = window
         self.threshold = threshold
         self.on_alert = on_alert or (lambda info: None)
+        self.shadow = ShadowStore(Path.home() / "Documents") if shadow else None  # remplacé au start()
         self._watch: Path | None = None
         self._known: dict[str, tuple[float, int]] = {}  # path -> (mtime, size)
         self._events: list[tuple[float, str, float]] = []  # (time, path, entropy)
@@ -37,6 +40,8 @@ class RansomGuard:
 
     def start(self, directory: str | Path):
         self._watch = Path(directory)
+        if self.shadow is not None:
+            self.shadow = ShadowStore(directory)
         self._stop.clear()
         for p in self._iter():
             try:
@@ -75,6 +80,9 @@ class RansomGuard:
                 key = str(p)
                 old = self._known.get(key)
                 if old is None or old != (st.st_mtime, st.st_size):
+                    # cliché de la version AVANT modification (rollback ransomware)
+                    if old is not None and self.shadow is not None and self.shadow.protected in p.parents:
+                        self.shadow.snapshot(p)
                     self._known[key] = (st.st_mtime, st.st_size)
                     ent = self._quick_entropy(p)
                     self._events.append((now, key, ent))
@@ -112,7 +120,13 @@ class RansomGuard:
         }
         log.warning(f"RANSOMWARE SUSPECT: {len(files)} fichiers dans {self._watch}")
         self.on_alert(info)
-        # arrêt des processus suspects en cours d'écriture (best effort, Windows)
+        # ROLLBACK automatique : restaure les fichiers depuis les clichés
+        if self.shadow is not None:
+            rels = [str(Path(f).relative_to(self.shadow.protected)) for f in files
+                    if self.shadow.protected in Path(f).parents]
+            restored = self.shadow.restore_all(rels)
+            info["restored"] = restored
+            log.info(f"rollback: {restored}/{len(rels)} fichiers restaurés depuis les clichés")
         self._kill_suspect_writers()
 
     def _kill_suspect_writers(self):
