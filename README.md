@@ -12,7 +12,7 @@ python sentinelav.py --full          # scan de tous les lecteurs (CLI)
 python sentinelav.py <dossier>       # scan d'un chemin précis (CLI)
 python sentinelav.py <dossier> --quarantine   # scanne + isole les menaces
 python sentinelav.py --list-quarantine        # voir la quarantaine
-python tests/test_detection.py       # suite de tests (13 vérifications)
+python tests/test_detection.py       # suite de tests (41 vérifications)
 ```
 
 ## Architecture
@@ -86,6 +86,16 @@ Chaque fichier signalé reçoit **une action en langage clair** : 🗃 ISOLER (q
 - Texte **décodé une seule fois** pour les 47 règles de chaînes
 - **Cache LRU** (chemin + taille + mtime) : rescanner un disque ne rehash rien
 - **Scan parallèle** par pool de threads (configurable, 8 par défaut)
+
+## ✨ Fonctions récentes (v1.0)
+
+- **Pause / arrêt** des scans sans fermer l'app (boutons ⏸ ⏹, statut « interrompu »)
+- **Pré-filtre regex combiné** (un seul passage C pour toutes les règles littérales)
+- **YARA** (si `yara-python` installé + règles dans `signatures/yara/`), **ML** (features type EMBER + scorer ONNX optionnel), **réputation VirusTotal** (opt-in, hash seul)
+- **Mises à jour de signatures vérifiées** par empreinte SHA-256 épinglée (`signature_update_pin_sha256`)
+- **Moniteur natif inotify** sous Linux (polling ailleurs)
+- **i18n FR/EN**, **thèmes** sombre / clair / haut contraste, **taille de police réglable**
+- **Recommandations actionnables** en fin de scan + bouton « appliquer les isolements »
 
 ## Limites (honnêteté) — aucun antivirus ne détecte 100 % des malwares
 
