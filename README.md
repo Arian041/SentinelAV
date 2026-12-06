@@ -112,6 +112,13 @@ Chaque fichier signalé reçoit **une action en langage clair** : 🗃 ISOLER (q
 - **i18n FR/EN**, **thèmes** sombre / clair / haut contraste, **taille de police réglable**
 - **Recommandations actionnables** en fin de scan + bouton « appliquer les isolements »
 
+## 🛡 Protection avancée (roadmap n°1–3)
+
+- **🌐 Anti-phishing web** : `python sentinelav.py --check-url <url>` (blocklist domaines + réputation VirusTotal opt-in), serveur local `--serve-webprotect` (port 8765) + **extension Chrome** dans `extensions/chrome/`, et blocage DNS via `installer` hosts (script admin généré par `webprotect.install_hosts_blocklist_script()`)
+- **🚨 RansomGuard** : surveille un dossier, détecte un chiffrement massif (N fichiers à haute entropie en quelques secondes) → alerte + journal ; CLI `--ransomguard <dossier>`, toggle dans la GUI
+- **🔎 Moniteur de processus** : alerte sur tout exécutable **non signé** lancé depuis Temp/Downloads/AppData ; CLI `--process-monitor`, toggle GUI
+- **🔥 Pare-feu applicatif léger** : bloque les connexions sortantes des exécutables signalés via `netsh` ; CLI `--firewall-block/--firewall-unblock <exe>` (admin)
+
 ## 🏷️ Releases
 
 - **v1.0.0** — tag `v1.0.0` sur `main` ; binaire Windows dans `releases/SentinelAV-v1.0.0-windows.exe`, archive source `releases/SentinelAV-v1.0.0.zip`, installeur `installer/install.ps1`.

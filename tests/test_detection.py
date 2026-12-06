@@ -263,6 +263,37 @@ def main():
     ok_pin = update_signatures(remote2.as_uri(), db_copy, pin_sha256=good_pin)
     check("pin SHA-256 valide -> base acceptée", ok_pin["ok"])
 
+    # 19) webprotect : blocage .onion, IP littérale, URL propre
+    from sentinel.webprotect import WebProtector, extract_urls
+    wp = WebProtector({"reputation_enabled": False})
+    check("web: .onion bloqué", wp.check_url("http://abcdefghijklmnop.onion/x")["blocked"])
+    check("web: IP littérale bloquée", wp.check_url("http://192.168.0.1:8080/admin")["blocked"])
+    check("web: domaine propre autorisé", not wp.check_url("https://github.com/Arian041/SentinelAV")["blocked"])
+    check("web: extraction d'URL dans un texte", len(extract_urls("voir https://example.com et http://10.0.0.1/x")) == 2)
+
+    # 20) ransomguard : détection d'un chiffrement massif simulé
+    import time as _t
+    from sentinel.ransomguard import RansomGuard
+    alerts = []
+    rg = RansomGuard(on_alert=alerts.append, window=60, threshold=5)
+    now = _t.time()
+    for i in range(8):
+        rg._events.append((now, f"doc{i}.docx", 7.9))  # 8 fichiers à haute entropie
+    check("ransomguard: chiffrement massif détecté", rg.evaluate_events() and alerts and alerts[0]["count"] == 8)
+    rg2 = RansomGuard(window=60, threshold=15)
+    for i in range(3):
+        rg2._events.append((now, f"f{i}.txt", 3.0))
+    check("ransomguard: activité normale non signalée", not rg2.evaluate_events())
+
+    # 21) pare-feu : construction des commandes netsh (sans exécution admin)
+    from sentinel.firewall import block_exe
+    import unittest.mock as mock
+    import sentinel.firewall as fw
+    with mock.patch.object(fw.subprocess, "run") as m:
+        m.return_value = mock.Mock(returncode=0, stdout="Ok.", stderr="")
+        ok, _ = fw.block_exe("C:/Temp/evil.exe")
+        check("pare-feu: règle de blocage construite", ok and "program=C:/Temp/evil.exe" in m.call_args[0][0] and "action=block" in m.call_args[0][0])
+
     print(f"\nRésultat : {PASS} réussi(s), {FAIL} échoué(s)")
     return 1 if FAIL else 0
 

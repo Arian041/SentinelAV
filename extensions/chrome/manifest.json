@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "SentinelAV Web Protection",
+  "version": "1.0.0",
+  "description": "Vérifie les liens via le serveur local SentinelAV (http://127.0.0.1:8765/check?url=...).",
+  "permissions": ["webNavigation", "tabs", "notifications"],
+  "host_permissions": ["http://127.0.0.1:8765/*"],
+  "background": { "service_worker": "background.js" }
+}

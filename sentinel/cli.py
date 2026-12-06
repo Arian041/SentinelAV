@@ -32,6 +32,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--quarantine", action="store_true", help="met en quarantaine les menaces trouvées")
     parser.add_argument("--list-quarantine", action="store_true", help="liste la quarantaine")
     parser.add_argument("--update-signatures", action="store_true", help="télécharge et fusionne la base de signatures distante")
+    parser.add_argument("--check-url", metavar="URL", help="vérifie un lien (anti-phishing : blocklist + réputation)")
+    parser.add_argument("--serve-webprotect", action="store_true", help="démarre le serveur local de vérification d'URL (port 8765, pour l'extension navigateur)")
+    parser.add_argument("--ransomguard", metavar="DOSSIER", help="surveille un dossier contre le chiffrement massif (ransomware)")
+    parser.add_argument("--process-monitor", action="store_true", help="surveille les nouveaux processus suspects")
+    parser.add_argument("--firewall-block", metavar="EXE", help="bloque les connexions sortantes d'un exécutable (admin)")
+    parser.add_argument("--firewall-unblock", metavar="EXE", help="retire le blocage pare-feu d'un exécutable (admin)")
     parser.add_argument("--gui", action="store_true", help="lance l'interface graphique (défaut sans argument)")
     args = parser.parse_args(argv)
 
@@ -50,6 +56,64 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         print(f"[ECHEC] {stats.get('error', '?')} — base locale conservée")
         return 1
+
+    if args.check_url:
+        from .webprotect import WebProtector
+        from .config import Config
+        r = WebProtector(Config()).check_url(args.check_url)
+        print(f"{r['url']}  ->  {'BLOQUÉ' if r['blocked'] else 'autorisé'}"
+              + (f"  ({r['reason']})" if r["reason"] else ""))
+        return 2 if r["blocked"] else 0
+
+    if args.serve_webprotect:
+        from .webprotect import WebProtector, serve_webprotect
+        srv = serve_webprotect(protector=WebProtector(Config()))
+        print("Serveur local actif sur http://127.0.0.1:8765/check?url=...  (Ctrl+C pour quitter)")
+        try:
+            import time
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            srv.shutdown()
+        return 0
+
+    if args.ransomguard:
+        from .ransomguard import RansomGuard
+        guard = RansomGuard(on_alert=lambda info: print(f"\n[ALERTE RANSOMWARE] {info['message']} ({info['count']} fichiers)"))
+        guard.start(args.ransomguard)
+        print(f"RansomGuard actif sur {args.ransomguard} (Ctrl+C pour quitter)")
+        try:
+            import time
+            while guard.running:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            guard.stop()
+        return 0
+
+    if args.process_monitor:
+        from .process_monitor import ProcessMonitor
+        pm = ProcessMonitor(on_alert=lambda i: print(f"\n[PROCESSUS SUSPECT] {i['process']} depuis {i['path']} (signé={i['signed']})"))
+        pm.start()
+        print("Moniteur de processus actif (Ctrl+C pour quitter)")
+        try:
+            import time
+            while pm.running:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pm.stop()
+        return 0
+
+    if args.firewall_block:
+        from .firewall import block_exe
+        ok, out = block_exe(args.firewall_block)
+        print(("[OK] " if ok else "[ECHEC] ") + out)
+        return 0 if ok else 1
+
+    if args.firewall_unblock:
+        from .firewall import unblock_exe
+        ok, out = unblock_exe(args.firewall_unblock)
+        print(("[OK] " if ok else "[ECHEC] ") + out)
+        return 0 if ok else 1
 
     if args.list_quarantine:
         qm = QuarantineManager()

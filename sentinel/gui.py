@@ -365,6 +365,7 @@ class SentinelApp(tk.Tk):
         self._btn(self.sidebar, t("history"), self._show_history).pack(pady=4, padx=16, fill="x")
         self._btn(self.sidebar, t("quarantine"), self.show_quarantine).pack(pady=4, padx=16, fill="x")
         self._btn(self.sidebar, t("settings"), self._show_settings).pack(pady=4, padx=16, fill="x")
+        self._btn(self.sidebar, "🛡  Protection avancée", self._show_advanced).pack(pady=4, padx=16, fill="x")
 
         ttk.Label(self.sidebar, text="", style="Panel.TLabel", background=PANEL).pack(fill="both", expand=True)
         self.alert_label = ttk.Label(self.sidebar, text="🔔 0 alerte(s)", style="PanelDim.TLabel",
@@ -652,6 +653,74 @@ class SentinelApp(tk.Tk):
             self._history = []
             self._save_history()
             self._show_history()
+
+    # ------------------------------------------------- protection avancée
+    def _show_advanced(self):
+        from .webprotect import WebProtector
+        from .ransomguard import RansomGuard
+        from .process_monitor import ProcessMonitor
+        self._clear_content()
+        ttk.Label(self.content, text="🛡  Protection avancée", style="Title.TLabel").pack(anchor="w", pady=(10, 12))
+
+        # vérification de lien
+        box = ttk.Frame(self.content, style="Panel.TFrame")
+        box.pack(fill="x", anchor="w", pady=(0, 14))
+        ttk.Label(box, text="🌐  Vérifier un lien (anti-phishing) :", style="Panel.TLabel", background=PANEL).pack(anchor="w", padx=10, pady=(8, 4))
+        row = ttk.Frame(box); row.pack(fill="x", padx=10, pady=(0, 8))
+        url_var = tk.StringVar()
+        ttk.Entry(row, textvariable=url_var, width=60).pack(side="left", padx=(0, 8))
+        res_label = ttk.Label(box, text="", style="PanelDim.TLabel", background=PANEL)
+        res_label.pack(anchor="w", padx=10, pady=(0, 8))
+        def check_url():
+            r = WebProtector(self.config).check_url(url_var.get())
+            res_label.config(text=f"{'🚫 BLOQUÉ' if r['blocked'] else '✔ autorisé'} — {r['url']}" + (f" ({r['reason']})" if r["reason"] else ""),
+                             foreground=SEV_COLORS["critical"] if r["blocked"] else CLEAN)
+        self._btn(row, "Vérifier", check_url, accent=True, width=10).pack(side="left")
+
+        # ransomguard + moniteur de processus
+        self._ransomguard: RansomGuard | None = None
+        self._procmon: ProcessMonitor | None = None
+        rg_var = tk.BooleanVar(value=False)
+        pm_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(self.content, text="🚨  RansomGuard sur le dossier Documents (détecte le chiffrement massif)",
+                        variable=rg_var, command=lambda: self._toggle_ransomguard(rg_var.get())).pack(anchor="w", pady=4)
+        ttk.Checkbutton(self.content, text="🔎  Moniteur de processus (processus non signés depuis Temp/Downloads)",
+                        variable=pm_var, command=lambda: self._toggle_procmon(pm_var.get())).pack(anchor="w", pady=4)
+        ttk.Label(self.content, text="💡  Extension navigateur : extensions/chrome/ + serveur local "
+                                     "(python sentinelav.py --serve-webprotect)", style="Dim.TLabel",
+                  wraplength=640).pack(anchor="w", pady=(10, 4))
+        self._btn(self.content, "← Retour", self._show_home).pack(anchor="w", pady=12)
+
+    def _toggle_ransomguard(self, on: bool):
+        from .ransomguard import RansomGuard
+        if on:
+            self._ransomguard = RansomGuard(
+                self.engine,
+                on_alert=lambda info: self.ui_queue.put((MSG_THREAT, Threat(
+                    path="; ".join(info["files"][:5]), name="Ransomware suspect !",
+                    category="ransomware", severity="critical", layer="ransomguard",
+                    score=100, details=info["message"]))))
+            self._ransomguard.start(Path.home() / "Documents")
+            self._toast("🚨  RansomGuard actif", "Surveillance du dossier Documents contre le chiffrement massif.", SEV_COLORS["critical"])
+        else:
+            if self._ransomguard:
+                self._ransomguard.stop()
+            self._toast("🚨  RansomGuard arrêté", "", TEXT_DIM)
+
+    def _toggle_procmon(self, on: bool):
+        from .process_monitor import ProcessMonitor
+        if on:
+            self._procmon = ProcessMonitor(
+                self.engine,
+                on_alert=lambda i: self.ui_queue.put((MSG_THREAT, Threat(
+                    path=i["path"], name=f"Processus suspect : {i['process']}",
+                    category="process", severity="high", layer="process-monitor",
+                    score=70, details=f"non signé, lancé depuis un dossier à risque. Signé={i['signed']}"))))
+            self._procmon.start()
+            self._toast("🔎  Moniteur de processus actif", "", CLEAN)
+        else:
+            if self._procmon:
+                self._procmon.stop()
 
     # --------------------------------------------------- paramètres
     def _show_settings(self):
