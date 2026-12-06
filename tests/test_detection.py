@@ -325,6 +325,26 @@ def main():
     sain = extract_features(b"texte propre " * 100, False, 0, 0, 4.0, 0)
     check("ML: PE dangereux > fichier sain", sc.score(danger) > sc.score(sain))
 
+    # 25) comportement parent/enfant
+    from sentinel.behavior import analyze_parent_child
+    check("behavior: WINWORD -> powershell = alerte", analyze_parent_child("WINWORD.EXE", "powershell.exe") is not None)
+    check("behavior: chrome -> chrome = OK", analyze_parent_child("chrome.exe", "chrome.exe") is None)
+    check("behavior: accès à lsass.exe = alerte", analyze_parent_child("evil.exe", "mimikatz.exe", target="lsass.exe") is not None)
+
+    # 26) anti-tampering : manifeste puis détection de modification
+    from sentinel import tamper
+    n = tamper.generate_manifest()
+    check("tamper: manifeste généré", n > 5)
+    check("tamper: vérification OK tant que rien ne change", tamper.verify_manifest() == [])
+    target = next(p for p in (tamper.app_root() / "sentinel").glob("*.py"))
+    orig = target.read_bytes()
+    try:
+        target.write_bytes(orig + b"# modif pirate\n")
+        check("tamper: modification détectée", len(tamper.verify_manifest()) >= 1)
+    finally:
+        target.write_bytes(orig)
+    check("tamper: retour à la normale détecté", tamper.verify_manifest() == [])
+
     print(f"\nRésultat : {PASS} réussi(s), {FAIL} échoué(s)")
     return 1 if FAIL else 0
 

@@ -26,6 +26,7 @@ class ProcessMonitor:
         self.interval = interval
         self.on_alert = on_alert or (lambda info: None)
         self._known: set[str] = set()
+        self._behavior_seen: set[tuple[str, str]] = set()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -66,6 +67,7 @@ class ProcessMonitor:
             return None
 
     def _loop(self):
+        from .behavior import analyze_parent_child, list_processes_with_parents
         while not self._stop.is_set():
             current = self._list_processes()
             for name in current:
@@ -84,4 +86,15 @@ class ProcessMonitor:
                             "threats": [t.name for t in threats]}
                     log.warning(f"processus suspect: {name} depuis {path} (signé={signed})")
                     self.on_alert(info)
+            # couche comportementale : couples parent -> enfant suspects
+            try:
+                for pname, parent, _pid in list_processes_with_parents():
+                    reason = analyze_parent_child(parent, pname)
+                    if reason and (pname, parent) not in self._behavior_seen:
+                        self._behavior_seen.add((pname, parent))
+                        log.warning(f"comportement suspect: {reason}")
+                        self.on_alert({"process": pname, "path": f"parent={parent}",
+                                        "signed": None, "threats": [reason], "behavior": reason})
+            except Exception:
+                pass
             self._stop.wait(self.interval)

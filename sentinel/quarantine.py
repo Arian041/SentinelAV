@@ -47,6 +47,14 @@ class QuarantineManager:
                 dest.chmod(0o444)
             except OSError:
                 pass
+            # Windows : ACL durcie — seul le propriétaire/admin peut toucher au fichier
+            try:
+                import subprocess
+                subprocess.run(["icacls", str(dest), "/inheritance:r", "/grant:r",
+                                f"{__import__('os').environ.get('USERNAME','Administrateur')}:R"],
+                               capture_output=True, timeout=10)
+            except Exception:
+                pass
         except OSError:
             return None
         self._meta[str(dest)] = {

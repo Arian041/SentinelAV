@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
-      - run: pip install pyinstaller
+      - run: pip install pyinstaller yara-python
       - name: Build cœur Rust
         run: |
           curl -sSf https://win.rustup.rs/x86_64 -o rustup-init.exe

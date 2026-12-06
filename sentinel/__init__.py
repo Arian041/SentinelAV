@@ -7,5 +7,6 @@ Moteur de détection multi-couches :
   4. Détection de pièges de nommage (double extension, caractères trompeurs)
 """
 
-__version__ = "1.0.0"
-__name__ = "SentinelAV"
+__version__ = "1.0.3"
+# NE PAS modifier __name__ ici : il doit rester "sentinel" pour que les imports
+# de sous-modules (from sentinel import x) fonctionnent correctement.

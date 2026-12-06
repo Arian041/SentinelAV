@@ -75,6 +75,15 @@ class SentinelApp(tk.Tk):
         self.config = Config()
         set_lang(self.config.get("lang", "fr"))
         self._set_theme_globals()
+        # anti-tampering : vérifie l'intégrité des fichiers de l'app au démarrage
+        try:
+            from .tamper import verify_manifest
+            bad = verify_manifest()
+            if bad:
+                self._integrity_alert = bad
+                log.warning(f"intégrité: {len(bad)} fichier(s) modifié(s)")
+        except Exception:
+            pass
         self.engine = ScanEngine(config=self.config)
         self.qm = QuarantineManager(self.config.get("quarantine_dir"))
         self.monitor = FileMonitor(self.engine, interval=float(self.config.get("monitor_interval", 3.0)))
@@ -388,6 +397,11 @@ class SentinelApp(tk.Tk):
     # ------------------------------------------------------- pages
     def _show_home(self):
         self._clear_content()
+        # alerte d'intégrité (anti-tampering)
+        if getattr(self, "_integrity_alert", None):
+            n = len(self._integrity_alert)
+            ttk.Label(self.content, text=f"⚠  ALERTE INTÉGRITÉ : {n} fichier(s) de SentinelAV ont été modifiés — réinstallez depuis GitHub.",
+                      foreground=SEV_COLORS["critical"], font=FONT_BOLD).pack(anchor="w", pady=(6, 0))
         last = self._history[0] if self._history else None
         ttk.Label(self.content, text="Votre PC est-il en sécurité ?", style="Title.TLabel").pack(anchor="w", pady=(10, 6))
         sub = "Dernier scan : " + (f"{last['date']} — {last['threats']} menace(s) sur {last['files']} fichiers" if last else "aucun scan effectué")

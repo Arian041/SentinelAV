@@ -39,6 +39,13 @@ foreach ($sc in @("$env:USERPROFILE\Desktop\SentinelAV.lnk",
     $s.Save()
 }
 Write-Host "[OK] Raccourcis créés (Bureau + Menu Démarrer)"
+
+# Tâche planifiée au logon : scan rapide au démarrage + moniteur temps réel
+$action = New-ScheduledTaskAction -Execute "pythonw.exe" -Argument "`"$installDir\sentinelav.pyw`" --quick"
+$trigger = New-ScheduledTaskTrigger -AtLogOn
+$principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
+Register-ScheduledTask -TaskName "SentinelAV-BootScan" -Action $action -Trigger $trigger -Principal $principal -Force | Out-Null
+Write-Host "[OK] Scan rapide automatique au démarrage (tâche 'SentinelAV-BootScan')"
 Write-Host ""
 Write-Host "SentinelAV installé. Lancez-le depuis le Bureau ou le Menu Démarrer."
 Write-Host "Désinstallation : .\installer\uninstall.ps1"

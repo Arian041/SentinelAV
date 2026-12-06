@@ -5,3 +5,4 @@ quarantine/
 config.json
 demo/
 *.bak
+signatures/integrity_manifest.json
