@@ -49,8 +49,10 @@ class RoundButton(tk.Canvas):
 
     def __init__(self, master, text: str, command=None, bg: str = "#44403c", fg: str = "#f5f5f4",
                  hover_bg: str = "#57534e", accent: bool = False, accent_bg: str = "#fb923c",
-                 accent_fg: str = "#1c1917", radius: int = 12, height: int = 38, **kw):
+                 accent_fg: str = "#1c1917", radius: int = 12, height: int = 38, width: int = 0, **kw):
         super().__init__(master, highlightthickness=0, bd=0, **kw)
+        if width:
+            self.configure(width=width)
         self._text = text
         self._command = command
         self._radius = radius
@@ -86,6 +88,9 @@ class RoundButton(tk.Canvas):
         self._text = text
         if self._label:
             self.itemconfigure(self._label, text=text)
+
+    def set_command(self, command):
+        self._command = command
 
     def set_active(self, active: bool, accent_bg: str = "#fb923c", fg: str = "#f5f5f4"):
         """Met en évidence le bouton actif (navigation)."""

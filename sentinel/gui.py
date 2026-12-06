@@ -416,8 +416,11 @@ class SentinelApp(tk.Tk):
         style.map("Treeview", background=[("selected", ACCENT)])
 
     def _btn(self, parent, text, command, accent=False, width=22):
-        return ttk.Button(parent, text=text, command=command,
-                          style="Accent.TButton" if accent else "Ghost.TButton", width=width)
+        """Bouton arrondi moderne (plus aucun bouton carré dans l'app)."""
+        w = max(60, width * 9)
+        return RoundButton(parent, text=text, command=command, accent=accent,
+                           accent_bg=ACCENT, accent_fg="#1c1917" if self.config.get("theme") != "contrast" else "#000000",
+                           bg=PANEL2, fg=TEXT, hover_bg=PANEL, radius=12, height=36, width=w)
 
     # ----------------------------------------------------------- layout
     def _build_layout(self):
@@ -452,7 +455,7 @@ class SentinelApp(tk.Tk):
         self.btn_monitor.pack(pady=4, padx=16, fill="x")
         self.btn_stop = self._btn(self.sidebar, t("stop_scan"), self.stop_scan)
         self.btn_stop.pack(pady=4, padx=16, fill="x")
-        self.btn_stop.config(state="disabled")
+        self.btn_stop.set_state("disabled")
 
         ttk.Label(self.sidebar, text="NAVIGATION", style="PanelDim.TLabel", background=PANEL).pack(anchor="w", padx=16, pady=(14, 0))
         for key, label, cmd in [
@@ -578,8 +581,7 @@ class SentinelApp(tk.Tk):
         ctrl.pack(fill="x", pady=(0, 6))
         self.btn_pause = self._btn(ctrl, "⏸  Pause", self.toggle_pause, width=12)
         self.btn_pause.pack(side="left", padx=(0, 6))
-        ttk.Button(ctrl, text="⏹  Arrêter le scan", style="Ghost.TButton",
-                   command=self.stop_scan, width=16).pack(side="left")
+        self._btn(ctrl, "⏹  Arrêter le scan", self.stop_scan, width=18).pack(side="left")
 
         bar_row = ttk.Frame(self.content)
         bar_row.pack(fill="x", pady=(0, 4))
@@ -680,10 +682,8 @@ class SentinelApp(tk.Tk):
         else:
             ttk.Label(head, text=f"⚠ {len(result.threats)} alerte(s) — {result.summary()}",
                       foreground=SEV_COLORS["critical"], font=FONT_BIG, background=BG).pack(side="left")
-            ttk.Button(head, text="🗃 Tout mettre en quarantaine", style="Accent.TButton",
-                       command=lambda: self.quarantine_all(result)).pack(side="right", padx=(0, 6))
-            ttk.Button(head, text="🗃 Quarantiner la sélection", style="Ghost.TButton",
-                       command=lambda: self._quarantine_selection(tree)).pack(side="right")
+            self._btn(head, "🗃 Tout mettre en quarantaine", lambda: self.quarantine_all(result), accent=True, width=30).pack(side="right", padx=(0, 6))
+            self._btn(head, "🗃 Quarantiner la sélection", lambda: self._quarantine_selection(tree), width=26).pack(side="right")
 
         # ------------------------------------------------- bannière exclusion suggérée
         if result.threats:
@@ -699,8 +699,7 @@ class SentinelApp(tk.Tk):
                     self.engine.exclusions = [str(x).lower() for x in self.config.get("exclusions", [])]
                     self._toast("✔  Exclusion ajoutée", f"{ _s } ne sera plus scanné.", CLEAN)
                     self._show_results(self.last_result)
-                ttk.Button(ex_box, text="✔  Exclure ce dossier", style="Accent.TButton",
-                           command=add_excl).pack(side="right", padx=8, pady=6)
+                self._btn(ex_box, "✔  Exclure ce dossier", add_excl, accent=True, width=20).pack(side="right", padx=8, pady=6)
 
         # ------------------------------------------------- panneau recommandations
         if result.threats:
@@ -711,8 +710,7 @@ class SentinelApp(tk.Tk):
             head_rec.pack(fill="x")
             ttk.Label(head_rec, text=f"💡 Que faire ?  {summary_line(recs)}",
                       style="Panel.TLabel", background=PANEL, font=FONT_BIG).pack(side="left", padx=8, pady=(8, 4))
-            ttk.Button(head_rec, text="🗃 Appliquer les isolements recommandés", style="Accent.TButton",
-                       command=lambda: self._apply_recommendations(recs)).pack(side="right", padx=8, pady=(8, 4))
+            self._btn(head_rec, "🗃 Appliquer les isolements recommandés", lambda: self._apply_recommendations(recs), accent=True, width=36).pack(side="right", padx=8, pady=(8, 4))
             rec_tree = ttk.Treeview(rec_box, columns=("action", "title", "path"), show="headings", height=5)
             for c, label, w in [("action", "Action recommandée", 210), ("title", "Pourquoi", 260), ("path", "Fichier", 380)]:
                 rec_tree.heading(c, text=label)
@@ -739,10 +737,17 @@ class SentinelApp(tk.Tk):
         tree.pack(side="top", fill="both", expand=True)
         vsb.pack(side="right", fill="y")
 
-        # panneau de détails de la menace sélectionnée
-        detail = ttk.Label(self.results_frame, text="Cliquez sur une alerte pour voir le détail.",
-                           style="Dim.TLabel", wraplength=640, justify="left")
-        detail.pack(anchor="w", pady=(8, 0))
+        # panneau de détails de la menace sélectionnée (carte arrondie + action)
+        detail_card = Card(self.results_frame, bg=PANEL2, radius=14)
+        detail_card.pack(fill="x", pady=(10, 0))
+        detail_card.configure(height=110)
+        df = detail_card.inner
+        detail = ttk.Label(df, text="👆  Cliquez sur une alerte dans la liste pour voir le détail du fichier.",
+                           style="PanelDim.TLabel", background=PANEL2, wraplength=620, justify="left")
+        detail.pack(anchor="w", padx=12, pady=(10, 4))
+        quar_btn = self._btn(df, "🗃  ISOLER CE FICHIER", lambda: None, accent=True, width=22)
+        quar_btn.pack(anchor="w", padx=12, pady=(0, 10))
+        quar_btn.set_state("disabled")
 
         def on_select(_e):
             sel = tree.selection()
@@ -750,9 +755,17 @@ class SentinelApp(tk.Tk):
                 return
             vals = tree.item(sel[0], "values")
             t = next((x for x in result.threats if x.path == vals[5] and x.name == vals[1]), None)
-            if t:
-                detail.config(text=f"{t.name} — {t.severity.upper()} (score {t.score})\n"
-                                  f"Fichier : {t.path}\nCouche : {t.layer} | Catégorie : {t.category}\n{t.details}")
+            if not t:
+                return
+            detail.config(text=f"{t.name} — {t.severity.upper()} (score {t.score})\n"
+                              f"Fichier : {t.path}\nCouche : {t.layer} | Catégorie : {t.category}\n{t.details}",
+                          foreground=SEV_COLORS.get(t.severity, TEXT))
+            if "::" not in t.path:
+                quar_btn.set_command(lambda tt=t: self._quarantine_one(tt))
+                quar_btn.set_state("normal")
+            else:
+                quar_btn.set_command(None)
+                quar_btn.set_state("disabled")
         tree.bind("<<TreeviewSelect>>", on_select)
 
     # --------------------------------------------------- historique
@@ -1072,7 +1085,7 @@ class SentinelApp(tk.Tk):
 
         self._scan_thread = threading.Thread(target=work, daemon=True)
         self._scan_thread.start()
-        self.btn_stop.config(state="normal")
+        self.btn_stop.set_state("normal")
 
     def _finish_scan(self, result: ScanResult, label: str):
         self.last_result = result
@@ -1108,9 +1121,9 @@ class SentinelApp(tk.Tk):
 
     def _set_buttons_state(self, enabled: bool):
         for b in (self.btn_quick, self.btn_full, self.btn_custom):
-            b.config(state="normal" if enabled else "disabled")
+            b.set_state("normal" if enabled else "disabled")
         running = self._scan_thread is not None and self._scan_thread.is_alive()
-        self.btn_stop.config(state="normal" if running else "disabled")
+        self.btn_stop.set_state("normal" if running else "disabled")
 
     def start_quick(self):
         targets = self.engine.quick_targets()
@@ -1137,7 +1150,7 @@ class SentinelApp(tk.Tk):
     def toggle_monitor(self):
         if self.monitor.running:
             self.monitor.stop()
-            self.btn_monitor.config(text="👁  Temps réel : OFF")
+            self.btn_monitor.set_text("👁  Temps réel : OFF")
             self.status_dot.config(text="● Protection inactive", foreground=TEXT_DIM)
         else:
             folder = self._last_monitor_dir or filedialog.askdirectory(title="Dossier à surveiller en temps réel")
@@ -1145,7 +1158,7 @@ class SentinelApp(tk.Tk):
                 return
             self._last_monitor_dir = folder
             self.monitor.start(folder)
-            self.btn_monitor.config(text="👁  Temps réel : ON")
+            self.btn_monitor.set_text("👁  Temps réel : ON")
             self.status_dot.config(text=f"● Surveillance active sur {Path(folder).name}", foreground=CLEAN)
 
     def _apply_recommendations(self, recs):
@@ -1170,6 +1183,13 @@ class SentinelApp(tk.Tk):
                 moved += 1
         messagebox.showinfo("Quarantaine", f"{moved} fichier(s) isolé(s).")
         self._show_home()
+
+    def _quarantine_one(self, threat):
+        """Isole un seul fichier depuis le panneau de détails."""
+        if self.qm.quarantine(threat.path, threat.name, threat.severity):
+            self._toast("🗃  Fichier isolé", threat.path, SEV_COLORS.get(threat.severity, ACCENT))
+        else:
+            messagebox.showerror("Erreur", "Impossible de déplacer le fichier.")
 
     def _quarantine_selection(self, tree):
         sel = tree.selection()
