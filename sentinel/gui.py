@@ -24,15 +24,16 @@ from .recommend import recommend_all, suggest_exclusion, summary_line
 from .scheduler import ScanScheduler
 from .scanner import ScanEngine, ScanResult, Threat
 from .updater import DEFAULT_UPDATE_URL, should_update, update_signatures
+from .widgets import Card, RoundButton
 
 log = get_logger()
 
-# ------------------------------------------------------------------ thèmes (palette moderne 2026)
+# ------------------------------------------------------------------ thèmes (palettes chaudes et douces, 2026)
 THEMES = {
-    "dark": {"BG": "#0b1020", "PANEL": "#121a2e", "PANEL2": "#1a2340", "ACCENT": "#6366f1",
-             "ACCENT_HOVER": "#4f46e5", "TEXT": "#e6eaf5", "TEXT_DIM": "#8b93ad", "CLEAN": "#22c55e"},
-    "light": {"BG": "#f5f7fc", "PANEL": "#ffffff", "PANEL2": "#e9edf7", "ACCENT": "#4f46e5",
-              "ACCENT_HOVER": "#4338ca", "TEXT": "#17203a", "TEXT_DIM": "#5d6a85", "CLEAN": "#16a34a"},
+    "dark": {"BG": "#1c1917", "PANEL": "#292524", "PANEL2": "#3f3a35", "ACCENT": "#fb923c",
+             "ACCENT_HOVER": "#f97316", "TEXT": "#f5f5f4", "TEXT_DIM": "#a8a29e", "CLEAN": "#4ade80"},
+    "light": {"BG": "#fafaf9", "PANEL": "#ffffff", "PANEL2": "#f0eeec", "ACCENT": "#ea580c",
+              "ACCENT_HOVER": "#c2410c", "TEXT": "#292524", "TEXT_DIM": "#78716c", "CLEAN": "#16a34a"},
     "contrast": {"BG": "#000000", "PANEL": "#000000", "PANEL2": "#161616", "ACCENT": "#ffff00",
                  "ACCENT_HOVER": "#ffd000", "TEXT": "#ffffff", "TEXT_DIM": "#cccccc", "CLEAN": "#00ff00"},
 }
@@ -377,6 +378,15 @@ class SentinelApp(tk.Tk):
     def _apply_theme(self):
         self._set_theme_globals()
         self.configure(bg=BG)
+        # détruit l'ancienne mise en page AVANT d'en recréer une (sinon doublons)
+        for attr in ("sidebar", "main", "statusbar"):
+            w = getattr(self, attr, None)
+            if w is not None:
+                try:
+                    w.destroy()
+                except Exception:
+                    pass
+                setattr(self, attr, None)
         self._build_style()
         self._build_layout()
         self._show_home()
@@ -452,8 +462,10 @@ class SentinelApp(tk.Tk):
             ("quarantine", t("quarantine"), self.show_quarantine),
             ("settings", t("settings"), self._show_settings),
         ]:
-            b = self._btn(self.sidebar, label, cmd)
+            b = RoundButton(self.sidebar, text=label, command=cmd, bg=PANEL2, fg=TEXT,
+                            hover_bg=PANEL, radius=12)
             b.pack(pady=3, padx=16, fill="x")
+            b.configure(height=36)
             self._page_btns[key] = b
 
         ttk.Label(self.sidebar, text="", style="Panel.TLabel", background=PANEL).pack(fill="both", expand=True)
@@ -481,11 +493,10 @@ class SentinelApp(tk.Tk):
         self._page = key
         for k, b in self._page_btns.items():
             try:
-                b.state(["!pressed"])
-                if k == key:
-                    b.configure(style="Accent.TButton")
+                if isinstance(b, RoundButton):
+                    b.set_active(k == key, accent_bg=ACCENT, fg=TEXT)
                 else:
-                    b.configure(style="Ghost.TButton")
+                    b.configure(style="Accent.TButton" if k == key else "Ghost.TButton")
             except Exception:
                 pass
 
@@ -505,8 +516,10 @@ class SentinelApp(tk.Tk):
         self._set_active_page("home")
         # ---- HERO : grand bouclier + état de protection (style dashboard marché) ----
         state, color = protection_state(self)
-        hero = ttk.Frame(self.content, style="Panel.TFrame")
+        hero = Card(self.content, bg=PANEL, radius=20)
         hero.pack(fill="x", anchor="w", pady=(10, 18))
+        hero.configure(height=170)
+        hero = hero.inner  # contenu dans le cadre arrondi
         try:
             self._hero_img = draw_shield_image(96, color)
             ttk.Label(hero, image=self._hero_img, background=PANEL).pack(side="left", padx=(24, 18), pady=20)
@@ -518,7 +531,10 @@ class SentinelApp(tk.Tk):
         last = self._history[0] if self._history else None
         sub = "Dernier scan : " + (f"{last['date']} — {last['threats']} menace(s) sur {last['files']} fichiers" if last else "aucun scan effectué pour le moment")
         ttk.Label(hero_right, text=sub, style="PanelDim.TLabel", background=PANEL).pack(anchor="w", pady=(4, 12))
-        ttk.Button(hero_right, text="⚡  SCANNER MAINTENANT", style="Accent.TButton", command=self.start_quick).pack(anchor="w")
+        big = RoundButton(hero_right, text="⚡  SCANNER MAINTENANT", command=self.start_quick,
+                          accent=True, accent_bg=ACCENT, accent_fg="#1c1917", radius=14, height=44)
+        big.pack(anchor="w")
+        big.configure(width=240)
 
         # bannière si un scan tourne en arrière-plan pendant qu'on est ailleurs
         if self._scan_thread and self._scan_thread.is_alive():
@@ -537,11 +553,12 @@ class SentinelApp(tk.Tk):
             ("🗃", f"{len(self.qm.list_quarantined())}", "en quarantaine"),
         ]
         for i, (icon, value, label) in enumerate(stats):
-            card = ttk.Frame(cards, style="Panel.TFrame")
+            card = Card(cards, bg=PANEL, radius=16)
             card.grid(row=0, column=i, padx=(0 if i == 0 else 10), pady=4, sticky="n")
-            ttk.Label(card, text=icon, style="Panel.TLabel", font=("Segoe UI", 22), background=PANEL).pack(pady=(12, 2))
-            ttk.Label(card, text=value, style="Big.TLabel", background=PANEL).pack()
-            ttk.Label(card, text=label, style="PanelDim.TLabel", background=PANEL).pack(pady=(2, 12), padx=14)
+            card.configure(width=150, height=110)
+            ttk.Label(card.inner, text=icon, style="Panel.TLabel", font=("Segoe UI", 22), background=PANEL).pack(pady=(12, 2))
+            ttk.Label(card.inner, text=value, style="Big.TLabel", background=PANEL).pack()
+            ttk.Label(card.inner, text=label, style="PanelDim.TLabel", background=PANEL).pack(pady=(2, 12), padx=14)
 
         self.progress = ttk.Progressbar(self.content, mode="determinate", maximum=100, value=0)
         self.scan_status = ttk.Label(self.content, text="", style="Dim.TLabel")
