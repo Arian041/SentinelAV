@@ -121,6 +121,7 @@ Chaque fichier signalé reçoit **une action en langage clair** : 🗃 ISOLER (q
 
 ## 🏷️ Releases
 
+- **v1.0.1** — tag `v1.0.1` : ajoute la protection web/anti-phishing (URL + extension Chrome), RansomGuard, moniteur de processus, pare-feu applicatif ; binaire `releases/SentinelAV-v1.0.1-windows.exe`, source `releases/SentinelAV-v1.0.1.zip`
 - **v1.0.0** — tag `v1.0.0` sur `main` ; binaire Windows dans `releases/SentinelAV-v1.0.0-windows.exe`, archive source `releases/SentinelAV-v1.0.0.zip`, installeur `installer/install.ps1`.
 
 ## Limites (honnêteté) — aucun antivirus ne détecte 100 % des malwares
