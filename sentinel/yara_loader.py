@@ -9,7 +9,8 @@ from pathlib import Path
 from .logger import get_logger
 
 log = get_logger()
-YARA_DIR = Path(__file__).resolve().parent.parent / "signatures" / "yara"
+from .paths import app_root
+YARA_DIR = app_root() / "signatures" / "yara"
 
 try:
     import yara  # type: ignore

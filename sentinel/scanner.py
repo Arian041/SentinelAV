@@ -23,7 +23,8 @@ from .signatures import SignatureDB, MAX_STRING_SCAN_SIZE
 from .yara_loader import YaraEngine
 
 log = get_logger()
-CACHE_FILE = Path(__file__).resolve().parent.parent / "logs" / "scan_cache.json"
+from .paths import app_root
+CACHE_FILE = app_root() / "logs" / "scan_cache.json"
 
 SKIP_DIRS = {"$recycle.bin", "system volume information", "quarantine", "__pycache__", "node_modules", ".git"}
 

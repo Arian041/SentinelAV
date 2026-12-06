@@ -7,7 +7,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "signatures" / "signatures.json"
+from .paths import app_root
+DEFAULT_DB_PATH = app_root() / "signatures" / "signatures.json"
 
 # Taille maximale lue en mémoire pour la recherche de chaînes (évite de charger des ISO de 4 Go)
 MAX_STRING_SCAN_SIZE = 64 * 1024 * 1024  # 64 Mo

@@ -15,7 +15,8 @@ from pathlib import Path
 from .logger import get_logger
 
 log = get_logger()
-CACHE_PATH = Path(__file__).resolve().parent.parent / "logs" / "reputation_cache.json"
+from .paths import app_root
+CACHE_PATH = app_root() / "logs" / "reputation_cache.json"
 VT_URL = "https://www.virustotal.com/api/v3/files/{sha256}"
 MIN_INTERVAL = 15.0  # secondes entre deux appels (limite gratuite VT)
 

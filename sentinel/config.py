@@ -6,7 +6,8 @@ from pathlib import Path
 
 from .quarantine import DEFAULT_QUARANTINE_DIR
 
-CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.json"
+from .paths import app_root
+CONFIG_PATH = app_root() / "config.json"
 
 DEFAULT_CONFIG = {
     "quarantine_dir": str(DEFAULT_QUARANTINE_DIR),

@@ -4,7 +4,8 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-LOG_DIR = Path(__file__).resolve().parent.parent / "logs"
+from .paths import app_root
+LOG_DIR = app_root() / "logs"
 
 
 def get_logger(name: str = "sentinel") -> logging.Logger:

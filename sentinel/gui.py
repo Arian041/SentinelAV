@@ -53,7 +53,8 @@ FONT_BOLD = ("Segoe UI", 10, "bold")
 FONT_TITLE = ("Segoe UI", 20, "bold")
 FONT_BIG = ("Segoe UI", 12, "bold")
 
-HISTORY_PATH = Path(__file__).resolve().parent.parent / "logs" / "history.json"
+from .paths import app_root
+HISTORY_PATH = app_root() / "logs" / "history.json"
 
 # types de messages déposés dans la file UI par les threads de fond
 MSG_TOTAL = "total"           # (label, total, targets, dirs)

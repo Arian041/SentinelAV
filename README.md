@@ -3,6 +3,21 @@
 Antivirus open-source en **Python pur (aucune dépendance externe)** avec détection
 multi-couches et interface graphique native.
 
+## 📥 Installation (release v1.0)
+
+**Windows — exécutable tout-en-un** (aucune installation de Python requise) :
+1. Téléchargez `releases/SentinelAV-v1.0.0-windows.exe` (ou la release GitHub)
+2. Double-cliquez → l'interface se lance. Optionnel : `installer\install.ps1` (admin)
+   pour installer dans `Program Files` + raccourcis Bureau/Menu Démarrer
+
+**Depuis les sources** (Windows/Linux/macOS, Python 3.10+) :
+```bash
+git clone https://github.com/Arian041/SentinelAV.git
+cd SentinelAV
+python sentinelav.py                 # interface graphique (tkinter)
+```
+Sur Windows sans console : `SentinelAV.bat` (pythonw) ou `pythonw sentinelav.pyw`.
+
 ## Lancer
 
 ```bash
@@ -96,6 +111,10 @@ Chaque fichier signalé reçoit **une action en langage clair** : 🗃 ISOLER (q
 - **Moniteur natif inotify** sous Linux (polling ailleurs)
 - **i18n FR/EN**, **thèmes** sombre / clair / haut contraste, **taille de police réglable**
 - **Recommandations actionnables** en fin de scan + bouton « appliquer les isolements »
+
+## 🏷️ Releases
+
+- **v1.0.0** — tag `v1.0.0` sur `main` ; binaire Windows dans `releases/SentinelAV-v1.0.0-windows.exe`, archive source `releases/SentinelAV-v1.0.0.zip`, installeur `installer/install.ps1`.
 
 ## Limites (honnêteté) — aucun antivirus ne détecte 100 % des malwares
 

@@ -7,7 +7,8 @@ import shutil
 import time
 from pathlib import Path
 
-DEFAULT_QUARANTINE_DIR = Path(__file__).resolve().parent.parent / "quarantine"
+from .paths import app_root
+DEFAULT_QUARANTINE_DIR = app_root() / "quarantine"
 
 
 class QuarantineManager:
