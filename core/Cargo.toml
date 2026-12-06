@@ -1,0 +1,13 @@
+[package]
+name = "sentinel-core"
+version = "1.0.0"
+edition = "2021"
+description = "Cœur natif de SentinelAV : matching multi-motifs (Aho-Corasick) + entropie, exposé en C ABI."
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

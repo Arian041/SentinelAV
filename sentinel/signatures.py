@@ -118,7 +118,9 @@ class SignatureDB:
         # pré-filtre : une seule regex d'alternance pour toutes les sous-chaînes littérales
         if self._prefilter is None:
             subs = [re.escape(r.pattern) for r in self.string_rules if r.type == "substring"]
-            self._prefilter = re.compile("|".join(subs)) if subs else None
+            # IGNORECASE : le pré-filtre n'est qu'une porte ; chaque règle décide ensuite
+            # avec SA propre sensibilité à la casse (sinon les règles ci seraient manquées)
+            self._prefilter = re.compile("|".join(subs), re.IGNORECASE) if subs else None
         if self._prefilter is not None and not self._prefilter.search(text):
             # aucune sous-chaîne littérale ne matche -> seules les vraies regex peuvent toucher
             return [r for r in self.string_rules if r.type == "regex" and r.find_text(text)]

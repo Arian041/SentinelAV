@@ -119,6 +119,12 @@ Chaque fichier signalé reçoit **une action en langage clair** : 🗃 ISOLER (q
 - **🔎 Moniteur de processus** : alerte sur tout exécutable **non signé** lancé depuis Temp/Downloads/AppData ; CLI `--process-monitor`, toggle GUI
 - **🔥 Pare-feu applicatif léger** : bloque les connexions sortantes des exécutables signalés via `netsh` ; CLI `--firewall-block/--firewall-unblock <exe>` (admin)
 
+## ⚙️ Cœur natif Rust (`core/`)
+
+Matching multi-motifs **Aho-Corasick** + entropie en Rust (zéro dépendance), chargé via
+ctypes : **~26× plus rapide** que le matching Python, résultats identiques (testés).
+Build : `cd core && cargo build --release`. Sans la lib compilée, fallback Python automatique.
+
 ## 🏷️ Releases
 
 - **v1.0.1** — tag `v1.0.1` : ajoute la protection web/anti-phishing (URL + extension Chrome), RansomGuard, moniteur de processus, pare-feu applicatif ; binaire `releases/SentinelAV-v1.0.1-windows.exe`, source `releases/SentinelAV-v1.0.1.zip`

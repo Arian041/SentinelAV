@@ -19,6 +19,7 @@ from .heuristics import analyze_content
 from .logger import get_logger
 from .ml import Scorer, extract_features
 from .reputation import ReputationChecker
+from .rustcore import RustCore
 from .signatures import SignatureDB, MAX_STRING_SCAN_SIZE
 from .yara_loader import YaraEngine
 
@@ -98,6 +99,9 @@ class ScanEngine:
         self.yara = YaraEngine()
         self.reputation = ReputationChecker(self.config)
         self.scorer = Scorer(self.config)
+        # cœur natif Rust (matching multi-motifs Aho-Corasick) avec fallback Python
+        self.rust = RustCore.get()
+        self._rust_ready = False
         self.cache_file = Path(self.config.get("cache_file") or CACHE_FILE)
         self.load_cache()
         # contrôle du scan en cours (pause / arrêt), thread-safe
@@ -200,13 +204,33 @@ class ScanEngine:
                         severity=rule.severity, layer="signature-hash", score=100,
                         details=rule.description or f"Hash correspondant à {rule.name}"))
                 return threats
-            for srule in self.db.scan_text(text):
-                if srule.weight < MIN_RULE_WEIGHT:
-                    continue  # signal trop faible pour être une alerte à lui seul
-                threats.append(Threat(
-                    path=str(path), name=srule.name, category=srule.category,
-                    severity=srule.severity, layer="signature-string",
-                    score=srule.weight, details=f"règle « {srule.name} » (poids {srule.weight})"))
+            # matching des règles de chaînes : cœur Rust si dispo, sinon Python
+            if self.rust.available:
+                if not self._rust_ready:
+                    subs = [(r.name, r.pattern, r.case_insensitive)
+                            for r in self.db.string_rules if r.type == "substring"]
+                    self.rust.init_rules(subs)
+                    self._rust_ready = True
+                matched = set(self.rust.scan(data))
+                for srule in self.db.string_rules:
+                    if srule.type == "regex":
+                        hit = srule.find_text(text)
+                    else:
+                        hit = srule.name in matched
+                    if not hit or srule.weight < MIN_RULE_WEIGHT:
+                        continue
+                    threats.append(Threat(
+                        path=str(path), name=srule.name, category=srule.category,
+                        severity=srule.severity, layer="signature-string",
+                        score=srule.weight, details=f"règle « {srule.name} » (poids {srule.weight})"))
+            else:
+                for srule in self.db.scan_text(text):
+                    if srule.weight < MIN_RULE_WEIGHT:
+                        continue  # signal trop faible pour être une alerte à lui seul
+                    threats.append(Threat(
+                        path=str(path), name=srule.name, category=srule.category,
+                        severity=srule.severity, layer="signature-string",
+                        score=srule.weight, details=f"règle « {srule.name} » (poids {srule.weight})"))
             # décote Authenticode : un PE signé par un éditeur valide n'est quasiment
             # jamais un malware -> on rétrograde "malware" à "suspect"
             signature_note = ""

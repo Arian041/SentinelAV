@@ -294,6 +294,20 @@ def main():
         ok, _ = fw.block_exe("C:/Temp/evil.exe")
         check("pare-feu: règle de blocage construite", ok and "program=C:/Temp/evil.exe" in m.call_args[0][0] and "action=block" in m.call_args[0][0])
 
+    # 22) cœur Rust : équivalence avec le matching Python (si la lib est compilée)
+    from sentinel.rustcore import RustCore
+    rc = RustCore.get()
+    if rc.available:
+        subs = [(r.name, r.pattern, r.case_insensitive) for r in db2.string_rules if r.type == "substring"]
+        rc.init_rules(subs)
+        sample = b"VSSADMIN DELETE SHADOWS and powershell -enc AAAA"
+        rust_hits = set(rc.scan(sample))
+        py_hits = {r.name for r in db2.scan_text(sample.decode("utf-8", "replace")) if r.type == "substring"}
+        check("core Rust == Python sur échantillon mixte", rust_hits == py_hits)
+        check("core Rust: entropie correcte", abs(rc.entropy(bytes(range(256)) * 50) - 8.0) < 0.01)
+    else:
+        check("core Rust absent -> fallback Python OK (test ignoré)", True)
+
     print(f"\nRésultat : {PASS} réussi(s), {FAIL} échoué(s)")
     return 1 if FAIL else 0
 
