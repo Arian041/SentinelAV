@@ -1,0 +1,422 @@
+{
+  "hashes": [
+    {
+      "sha256": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+      "md5": "44d88612fea8a8f36de82e1278abb02f",
+      "name": "EICAR-Test-File",
+      "category": "test",
+      "severity": "critical",
+      "description": "Fichier de test antivirus standard EICAR (non nocif, utilisé pour valider la détection)."
+    }
+  ],
+  "strings": [
+    {
+      "pattern": "EICAR-STANDARD-ANTIVIRUS-TEST-FILE",
+      "type": "substring",
+      "weight": 100,
+      "name": "EICAR-Test-String",
+      "category": "test",
+      "severity": "critical"
+    },
+    {
+      "pattern": "powershell -enc",
+      "type": "substring",
+      "weight": 45,
+      "name": "PowerShell-EncodedCommand",
+      "category": "downloader",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "powershell.exe -nop -w hidden",
+      "type": "substring",
+      "weight": 50,
+      "name": "PowerShell-HiddenWindow",
+      "category": "downloader",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "Invoke-Mimikatz",
+      "type": "substring",
+      "weight": 90,
+      "name": "Mimikatz-Usage",
+      "category": "credential-theft",
+      "severity": "critical",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "mimikatz",
+      "type": "substring",
+      "weight": 70,
+      "name": "Mimikatz-Reference",
+      "category": "credential-theft",
+      "severity": "critical",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "sekurlsa::logonpasswords",
+      "type": "substring",
+      "weight": 95,
+      "name": "Mimikatz-LogonPasswords",
+      "category": "credential-theft",
+      "severity": "critical",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "URLDownloadToFile",
+      "type": "substring",
+      "weight": 40,
+      "name": "URLDownloadToFile-API",
+      "category": "downloader",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "certutil -urlcache -f",
+      "type": "substring",
+      "weight": 55,
+      "name": "Certutil-Download",
+      "category": "downloader",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "mshta http",
+      "type": "substring",
+      "weight": 60,
+      "name": "MSHTA-Remote",
+      "category": "downloader",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "rundll32 javascript:",
+      "type": "substring",
+      "weight": 65,
+      "name": "Rundll32-JS",
+      "category": "downloader",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "cmd.exe /c whoami",
+      "type": "substring",
+      "weight": 35,
+      "name": "Cmd-Recon",
+      "category": "reconnaissance",
+      "severity": "medium",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "vssadmin delete shadows",
+      "type": "substring",
+      "weight": 80,
+      "name": "VSS-ShadowDelete",
+      "category": "ransomware",
+      "severity": "critical",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "bcdedit /set {default} recoveryenabled no",
+      "type": "substring",
+      "weight": 75,
+      "name": "Recovery-Disabled",
+      "category": "ransomware",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "wbadmin delete catalog",
+      "type": "substring",
+      "weight": 75,
+      "name": "Backup-Deleted",
+      "category": "ransomware",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "Your files have been encrypted",
+      "type": "substring",
+      "weight": 85,
+      "name": "Ransom-Note",
+      "category": "ransomware",
+      "severity": "critical",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "bitcoin",
+      "type": "substring",
+      "weight": 10,
+      "name": "Bitcoin-Reference",
+      "category": "ransomware",
+      "severity": "low",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "WriteProcessMemory",
+      "type": "substring",
+      "weight": 35,
+      "name": "WriteProcessMemory-API",
+      "category": "injection",
+      "severity": "high"
+    },
+    {
+      "pattern": "CreateRemoteThread",
+      "type": "substring",
+      "weight": 40,
+      "name": "CreateRemoteThread-API",
+      "category": "injection",
+      "severity": "high"
+    },
+    {
+      "pattern": "VirtualAllocEx",
+      "type": "substring",
+      "weight": 35,
+      "name": "VirtualAllocEx-API",
+      "category": "injection",
+      "severity": "high"
+    },
+    {
+      "pattern": "SetWindowsHookEx",
+      "type": "substring",
+      "weight": 40,
+      "name": "SetWindowsHookEx-Keylogger",
+      "category": "keylogger",
+      "severity": "high"
+    },
+    {
+      "pattern": "GetAsyncKeyState",
+      "type": "substring",
+      "weight": 35,
+      "name": "GetAsyncKeyState-Keylogger",
+      "category": "keylogger",
+      "severity": "high"
+    },
+    {
+      "pattern": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "type": "substring",
+      "weight": 30,
+      "name": "Persistence-RunKey",
+      "category": "persistence",
+      "severity": "medium"
+    },
+    {
+      "pattern": "schtasks /create",
+      "type": "substring",
+      "weight": 35,
+      "name": "Scheduled-Task-Creation",
+      "category": "persistence",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "\\\\.\\pipe\\",
+      "type": "substring",
+      "weight": 15,
+      "name": "Named-Pipe",
+      "category": "c2",
+      "severity": "low"
+    },
+    {
+      "pattern": "eval(atob(",
+      "type": "substring",
+      "weight": 45,
+      "name": "JS-Eval-AtouDecode",
+      "category": "obfuscation",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "eval(unescape(",
+      "type": "substring",
+      "weight": 45,
+      "name": "JS-Eval-Unescape",
+      "category": "obfuscation",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "regsvr32 /u /n /s /i:http",
+      "type": "substring",
+      "weight": 60,
+      "name": "Regsvr32-Squiblydoo",
+      "category": "downloader",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "wscript.shell",
+      "type": "substring",
+      "weight": 25,
+      "name": "WScript-Shell",
+      "category": "script",
+      "severity": "medium",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "$env:APPDATA",
+      "type": "substring",
+      "weight": 15,
+      "name": "PS-AppData-Ref",
+      "category": "script",
+      "severity": "low",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "(A[a-zA-Z0-9+/]{80,}={0,2})",
+      "type": "regex",
+      "weight": 12,
+      "name": "Long-Base64-Blob",
+      "category": "obfuscation",
+      "severity": "low"
+    },
+    {
+      "pattern": "(AAAA){30,}",
+      "type": "regex",
+      "weight": 10,
+      "name": "Padding-Blob",
+      "category": "obfuscation",
+      "severity": "low"
+    },
+    {
+      "pattern": "_VBA_PROJECT",
+      "type": "substring",
+      "weight": 55,
+      "name": "Macro-VBA-Office",
+      "category": "macro",
+      "severity": "high"
+    },
+    {
+      "pattern": "vbaProject.bin",
+      "type": "substring",
+      "weight": 55,
+      "name": "Macro-VBA-Project",
+      "category": "macro",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "AutoOpen",
+      "type": "substring",
+      "weight": 35,
+      "name": "Macro-AutoOpen",
+      "category": "macro",
+      "severity": "high"
+    },
+    {
+      "pattern": "Document_Open",
+      "type": "substring",
+      "weight": 35,
+      "name": "Macro-DocumentOpen",
+      "category": "macro",
+      "severity": "high"
+    },
+    {
+      "pattern": "Workbook_Open",
+      "type": "substring",
+      "weight": 35,
+      "name": "Macro-WorkbookOpen",
+      "category": "macro",
+      "severity": "high"
+    },
+    {
+      "pattern": "Shell.Application",
+      "type": "substring",
+      "weight": 25,
+      "name": "Shell-Application",
+      "category": "script",
+      "severity": "medium",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "[a-z2-7]{16,56}\\.onion",
+      "type": "regex",
+      "weight": 50,
+      "name": "Tor-Onion-Address",
+      "category": "c2",
+      "severity": "high"
+    },
+    {
+      "pattern": "powershell[^\\n]{0,40}(-ep bypass|-executionpolicy bypass)",
+      "type": "regex",
+      "weight": 35,
+      "name": "PowerShell-Bypass-ExecutionPolicy",
+      "category": "downloader",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "-windowstyle hidden",
+      "type": "substring",
+      "weight": 30,
+      "name": "Hidden-Window",
+      "category": "evasion",
+      "severity": "medium",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "DisableRealtimeMonitoring",
+      "type": "substring",
+      "weight": 45,
+      "name": "Defender-Realtime-Disabled",
+      "category": "evasion",
+      "severity": "critical",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "bitsadmin /transfer",
+      "type": "substring",
+      "weight": 40,
+      "name": "Bitsadmin-Download",
+      "category": "downloader",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "wmic process call create",
+      "type": "substring",
+      "weight": 30,
+      "name": "WMIC-Remote-Exec",
+      "category": "lateral-movement",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "certutil -decode",
+      "type": "substring",
+      "weight": 30,
+      "name": "Certutil-Decode",
+      "category": "downloader",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "YOUR FILES (HAVE BEEN|ARE) ENCRYPTED",
+      "type": "regex",
+      "weight": 85,
+      "name": "Ransom-Note-Text",
+      "category": "ransomware",
+      "severity": "critical",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "reg add \\\\?HKCU\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run",
+      "type": "regex",
+      "weight": 30,
+      "name": "Persistence-RegAdd-Run",
+      "category": "persistence",
+      "severity": "high",
+      "case_insensitive": true
+    },
+    {
+      "pattern": "Invoke-Expression",
+      "type": "substring",
+      "weight": 15,
+      "name": "PowerShell-InvokeExpression",
+      "category": "script",
+      "severity": "medium",
+      "case_insensitive": true
+    }
+  ]
+}
