@@ -9,7 +9,7 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
       chrome.notifications.create({
         type: "basic",
         iconUrl: "icon.png",
-        title: "🛡 SentinelAV — lien bloqué",
+        title: "SentinelAV — lien bloqué",
         message: data.url + " : " + data.reason,
         priority: 2
       });

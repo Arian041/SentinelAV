@@ -177,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
         from .recommend import suggest_exclusion
         sugg = suggest_exclusion(result.threats)
         if sugg:
-            print(ascii_safe(f"\n💡 SUGGESTION : {sugg} concentre la majorité des alertes "
+            print(ascii_safe(f"\nSUGGESTION : {sugg} concentre la majorité des alertes "
                              f"(faux positifs probables). Ajoutez-le aux exclusions dans config.json pour les ignorer."))
         if args.quarantine:
             qm = QuarantineManager()

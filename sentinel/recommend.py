@@ -15,9 +15,9 @@ from .scanner import Threat
 SAFE_AREA_HINTS = ("program files", "\\windows\\", "games", "steamapps", "nvidia", "\\drivers\\", "intel", "amd")
 
 ACTION_LABEL = {
-    "quarantine": "🗃 ISOLER (quarantaine)",
-    "review": "👀 À VÉRIFIER",
-    "keep": "✔ GARDER (probablement sans danger)",
+    "quarantine": "ISOLER (quarantaine)",
+    "review": "À VÉRIFIER",
+    "keep": "GARDER (probablement sans danger)",
 }
 ACTION_ORDER = {"quarantine": 0, "review": 1, "keep": 2}
 
@@ -118,9 +118,9 @@ def summary_line(recs: list[Recommendation]) -> str:
     k = sum(1 for r in recs if r.action == "keep")
     parts = []
     if q:
-        parts.append(f"🗃 {q} fichier(s) à ISOLER")
+        parts.append(f"{q} fichier(s) à ISOLER")
     if v:
-        parts.append(f"👀 {v} à vérifier")
+        parts.append(f"{v} à vérifier")
     if k:
-        parts.append(f"✔ {k} sans danger")
+        parts.append(f"{k} sans danger")
     return " — ".join(parts) if parts else "Aucune action nécessaire."

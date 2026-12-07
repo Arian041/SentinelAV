@@ -1,9 +1,9 @@
-# 🛡 SentinelAV
+# SentinelAV
 
 Antivirus open-source en **Python pur (aucune dépendance externe)** avec détection
 multi-couches et interface graphique native.
 
-## 📥 Installation (release v1.0)
+## Installation (release v1.0)
 
 **Windows — exécutable tout-en-un** (aucune installation de Python requise) :
 1. Téléchargez `releases/SentinelAV-v1.0.0-windows.exe` (ou la release GitHub)
@@ -63,10 +63,10 @@ tests/test_detection.py     tests incl. EICAR + faux PE malveillant fabriqué à
 
 Un score heuristique ≥ 60 classe le fichier comme **malware**, ≥ 35 comme **suspect**.
 
-## 💡 Recommandations de fin de scan
+## Recommandations de fin de scan
 
-Chaque fichier signalé reçoit **une action en langage clair** : 🗃 ISOLER (quarantaine),
-👀 À VÉRIFIER, ou ✔ GARDER (faux positif probable) — avec explication et bouton
+Chaque fichier signalé reçoit **une action en langage clair** : ISOLER (quarantaine),
+À VÉRIFIER, ou GARDER (faux positif probable) — avec explication et bouton
 « Appliquer les isolements recommandés » d'un clic (GUI + CLI).
 
 ## Interface graphique
@@ -78,7 +78,7 @@ Chaque fichier signalé reçoit **une action en langage clair** : 🗃 ISOLER (q
 - **Historique des scans** persisté (`logs/history.json`), **paramètres** (intervalle
   du moniteur, threads de scan, exclusions), raccourcis **F5** (scan rapide) et **Ctrl+Q**
 
-## 🚀 Fonctions avancées
+## Fonctions avancées
 
 - **Reprise de scan interrompu** — le cache d'analyse est persisté dans `logs/scan_cache.json`
   (clé = chemin + taille + mtime) : un scan relancé ne ré-analyse aucun fichier déjà vu
@@ -87,7 +87,7 @@ Chaque fichier signalé reçoit **une action en langage clair** : 🗃 ISOLER (q
   (Paramètres → « Scan automatique quotidien », ou `config.json` : `schedule_enabled/hour/minute`)
 - **Mise à jour auto des signatures** — fusion avec une base distante (schéma identique,
   backup `.bak`, base locale jamais cassée si le téléchargement échoue) :
-  `python sentinelav.py --update-signatures`, ou bouton 🔄 dans Paramètres ;
+  `python sentinelav.py --update-signatures`, ou bouton dans Paramètres ;
   auto-vérification une fois par jour au lancement
 - **Suggestion d'exclusion automatique** — si ≥ 80 % des alertes d'un scan viennent d'un
   dossier de jeux/système (`D:\Games`, `Program Files`…), une bannière propose de l'exclure
@@ -102,7 +102,7 @@ Chaque fichier signalé reçoit **une action en langage clair** : 🗃 ISOLER (q
 - **Cache LRU** (chemin + taille + mtime) : rescanner un disque ne rehash rien
 - **Scan parallèle** par pool de threads (configurable, 8 par défaut)
 
-## ✨ Fonctions récentes (v1.0)
+## Fonctions récentes (v1.0)
 
 - **Pause / arrêt** des scans sans fermer l'app (boutons ⏸ ⏹, statut « interrompu »)
 - **Pré-filtre regex combiné** (un seul passage C pour toutes les règles littérales)
@@ -112,20 +112,20 @@ Chaque fichier signalé reçoit **une action en langage clair** : 🗃 ISOLER (q
 - **i18n FR/EN**, **thèmes** sombre / clair / haut contraste, **taille de police réglable**
 - **Recommandations actionnables** en fin de scan + bouton « appliquer les isolements »
 
-## 🛡 Protection avancée (roadmap n°1–3)
+## Protection avancée (roadmap n°1–3)
 
-- **🌐 Anti-phishing web** : `python sentinelav.py --check-url <url>` (blocklist domaines + réputation VirusTotal opt-in), serveur local `--serve-webprotect` (port 8765) + **extension Chrome** dans `extensions/chrome/`, et blocage DNS via `installer` hosts (script admin généré par `webprotect.install_hosts_blocklist_script()`)
-- **🚨 RansomGuard** : surveille un dossier, détecte un chiffrement massif (N fichiers à haute entropie en quelques secondes) → alerte + journal ; CLI `--ransomguard <dossier>`, toggle dans la GUI
-- **🔎 Moniteur de processus** : alerte sur tout exécutable **non signé** lancé depuis Temp/Downloads/AppData ; CLI `--process-monitor`, toggle GUI
-- **🔥 Pare-feu applicatif léger** : bloque les connexions sortantes des exécutables signalés via `netsh` ; CLI `--firewall-block/--firewall-unblock <exe>` (admin)
+- **Anti-phishing web** : `python sentinelav.py --check-url <url>` (blocklist domaines + réputation VirusTotal opt-in), serveur local `--serve-webprotect` (port 8765) + **extension Chrome** dans `extensions/chrome/`, et blocage DNS via `installer` hosts (script admin généré par `webprotect.install_hosts_blocklist_script()`)
+- **RansomGuard** : surveille un dossier, détecte un chiffrement massif (N fichiers à haute entropie en quelques secondes) → alerte + journal ; CLI `--ransomguard <dossier>`, toggle dans la GUI
+- **Moniteur de processus** : alerte sur tout exécutable **non signé** lancé depuis Temp/Downloads/AppData ; CLI `--process-monitor`, toggle GUI
+- **Pare-feu applicatif léger** : bloque les connexions sortantes des exécutables signalés via `netsh` ; CLI `--firewall-block/--firewall-unblock <exe>` (admin)
 
-## ⚙️ Cœur natif Rust (`core/`)
+## Cœur natif Rust (`core/`)
 
 Matching multi-motifs **Aho-Corasick** + entropie en Rust (zéro dépendance), chargé via
 ctypes : **~26× plus rapide** que le matching Python, résultats identiques (testés).
 Build : `cd core && cargo build --release`. Sans la lib compilée, fallback Python automatique.
 
-## 🏷️ Releases
+## Releases
 
 - **v1.0.2** — release GitHub (assets exe + zip) : cœur natif **Rust embarqué** dans l'exe (Aho-Corasick, ~26× plus rapide) ; `releases/SentinelAV-v1.0.2-windows.exe`
 - **v1.0.1** — release GitHub : protection web/anti-phishing (URL + extension Chrome), RansomGuard, moniteur de processus, pare-feu applicatif ; binaire `releases/SentinelAV-v1.0.1-windows.exe`, source `releases/SentinelAV-v1.0.1.zip`

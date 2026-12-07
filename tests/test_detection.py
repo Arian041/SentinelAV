@@ -240,7 +240,7 @@ def main():
 
     # 15) i18n
     from sentinel.i18n import set_lang, t
-    set_lang("en"); check("i18n anglais", t("scan_quick").startswith("⚡"))
+    set_lang("en"); check("i18n anglais", t("scan_quick").startswith("Quick"))
     set_lang("fr"); check("i18n français", "Scan rapide" in t("scan_quick"))
 
     # 16) ML : extraction de features + scorer fallback
